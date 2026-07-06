@@ -22,7 +22,13 @@ def helper(info= None):
 #-----------------------------------------------------------------------------
 # Suas rotas aqui:
 
+@app.route('/', method='GET')
+def action_home():
+    return ctl.render("home")
 
+@app.route('/home', method='GET')
+def action_home():
+    return ctl.render("home")
 
 #-----------------------------------------------------------------------------
 
