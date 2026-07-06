@@ -1,0 +1,37 @@
+.kanban-grid {
+    display: grid;
+    grid-template-columns: repeat(auto-fit, minmax(280px, 1fr));
+    gap: 20px;
+}
+.bento-grid {
+    display: grid;
+    grid-template-columns: repeat(12, 1fr);
+    gap: 24px;
+}
+@media (max-width: 768px) {
+    .bento-grid > div {
+        grid-column: span 12 !important;
+    }
+}
+
+.fade-in-on-scroll {
+    opacity: 0;
+    transform: translateY(24px);
+    transition: opacity 0.7s ease-out, transform 0.7s ease-out;
+}
+.fade-in-on-scroll.is-visible {
+    opacity: 1;
+    transform: translateY(0);
+}
+
+.kanban-card {
+    cursor: grab;
+}
+.kanban-card.dragging {
+    opacity: 0.4;
+}
+.kanban-coluna.drag-over {
+    background-color: var(--tw-bg-opacity, 1);
+    outline: 2px dashed #0058be;
+    outline-offset: -4px;
+}
