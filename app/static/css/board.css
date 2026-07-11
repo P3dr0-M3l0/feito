@@ -1,0 +1,95 @@
+/* ============================================================
+   board.css — Estilos da página do Quadro Kanban (Feito)
+   ============================================================ */
+
+/* Material Symbols */
+.material-symbols-outlined {
+    font-variation-settings: 'FILL' 0, 'wght' 400, 'GRAD' 0, 'opsz' 24;
+}
+.material-symbols-outlined.fill {
+    font-variation-settings: 'FILL' 1, 'wght' 400, 'GRAD' 0, 'opsz' 24;
+}
+
+/* ---- Cards ------------------------------------------------- */
+.card-shadow {
+    box-shadow: 0 2px 8px rgba(0, 0, 0, 0.05);
+    transition: box-shadow 0.2s ease, transform 0.2s ease;
+    cursor: grab;
+    user-select: none;  /* Impede seleção de texto ao arrastar */
+}
+.card-shadow:hover {
+    box-shadow: 0 6px 16px rgba(0, 0, 0, 0.10);
+    transform: translateY(-2px);
+}
+/* Impede que imagens dentro dos cards sejam arrastadas nativamente pelo browser */
+.card-shadow img {
+    -webkit-user-drag: none;
+    pointer-events: none;
+}
+
+/* Quebra automática de linhas longas para evitar quebra do layout */
+.kanban-card h3,
+.kanban-card p {
+    word-break: break-word;
+    overflow-wrap: anywhere;
+}
+
+/* ---- Colunas ---------------------------------------------- */
+
+/* Scrollbar sutil e moderna para navegadores Webkit */
+.custom-scrollbar::-webkit-scrollbar {
+    height: 8px;
+    width: 8px;
+}
+.custom-scrollbar::-webkit-scrollbar-track {
+    background: transparent;
+}
+.custom-scrollbar::-webkit-scrollbar-thumb {
+    background: #c2c6d6;
+    border-radius: 9999px;
+}
+.custom-scrollbar::-webkit-scrollbar-thumb:hover {
+    background: #727785;
+}
+
+/* Oculta scrollbar padrão mantendo a funcionalidade */
+.no-scrollbar::-webkit-scrollbar { display: none; }
+.no-scrollbar {
+    -ms-overflow-style: none;
+    scrollbar-width: none;
+}
+
+/* Coluna quando um card está sendo arrastado sobre ela */
+.kanban-column.drag-over {
+    outline: 2px dashed #0058be;
+    outline-offset: -4px;
+    background-color: #eff4ff !important;
+    transition: background-color 0.2s ease;
+}
+
+/* Placeholder visual que mostra a posição de soltura */
+.drop-placeholder {
+    height: 72px;
+    border: 2px dashed #adc6ff;
+    border-radius: 12px;
+    background-color: #d8e2ff44;
+    flex-shrink: 0;
+    pointer-events: none;
+}
+
+/* ---- Color Chips (Seletor de Cor da Coluna) ---- */
+.color-chip {
+    transition: transform 0.15s ease, box-shadow 0.15s ease;
+    flex-shrink: 0;
+}
+.color-chip:hover {
+    transform: scale(1.15);
+}
+.color-chip.ring-2 {
+    box-shadow: 0 0 0 3px #ffffff, 0 0 0 5px currentColor;
+}
+
+/* ---- Wrapper principal (para o gradiente fade funcionar) ---- */
+.board-wrapper {
+    position: relative;
+}
