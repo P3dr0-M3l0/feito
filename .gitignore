@@ -1,6 +1,8 @@
 # Python
 .venv
+__pycache__/
 __pycache__
+*/__pycache__
 
 # Dependências e Builds
 node_modules/
@@ -29,4 +31,7 @@ coverage/
 
 # Sistema Operacional
 .DS_Store
-Thumbs.db   
+Thumbs.db
+
+# Aplicação
+app/controllers/db/tasks.json
