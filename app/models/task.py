@@ -1,5 +1,5 @@
 class Task:
-    def __init__(self, id, board_id, titulo, descricao, status):
+    def __init__(self, id: str, board_id: str, titulo:str, descricao: str, status: str = 'pendente'):
         self.__id = id
         self.__board_id = board_id
         self.__titulo = titulo
@@ -17,14 +17,26 @@ class Task:
     @property
     def titulo(self):
         return self.__titulo
+
+    @titulo.setter
+    def titulo(self, novo_titulo: str):
+        self.__titulo = novo_titulo
     
     @property
     def descricao(self):
         return self.__descricao
+
+    @descricao.setter
+    def descricao(self, nova_descricao: str):
+        self.__descricao = nova_descricao
     
     @property
     def status(self):
         return self.__status
+    
+    @status.setter
+    def status(self, novo_status: str):
+        self.__status = novo_status
     
     def to_dict(self):
         task_dict = {
