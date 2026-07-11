@@ -26,10 +26,14 @@
 
 .kanban-card {
     cursor: grab;
+    user-select: none;  /* Impede seleção de texto ao arrastar */
 }
-.kanban-card.dragging {
-    opacity: 0.4;
+/* Impede que imagens dentro dos cards sejam arrastadas nativamente pelo browser */
+.kanban-card img {
+    -webkit-user-drag: none;
+    pointer-events: none;  /* A imagem não recebe cliques/drag — o card inteiro é que reage */
 }
+
 .kanban-coluna.drag-over {
     background-color: var(--tw-bg-opacity, 1);
     outline: 2px dashed #0058be;
