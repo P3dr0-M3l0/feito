@@ -6,11 +6,11 @@ from app.models.task import Task
 from app.models.column import Column
 
 
-class TaskRecord:
+class BoardRecord:
     """
     Responsável por gerenciar as Tasks e por salvá-las em disco
     """
-    def __init__(self, json_path: str = "app/controllers/db/tasks.json"):
+    def __init__(self, json_path: str = "app/controllers/db/boards.json"):
         self.__json_path = json_path
         self.__boards = {}
         self.__lock = Lock()
@@ -48,7 +48,6 @@ class TaskRecord:
                                 "columns": [],
                                 "tasks": []
                             }
-                            # Carrega as tarefas
                             for task in val.get("tasks", []):
                                 self.__boards[b_id]["tasks"].append(
                                     Task(
@@ -56,10 +55,10 @@ class TaskRecord:
                                         board_id  = task.get('TK_board_id'),
                                         titulo    = task.get('TK_titulo'),
                                         descricao = task.get('TK_descricao'),
-                                        status    = task.get('TK_status')
+                                        status    = task.get('TK_status'),
+                                        user_id = task.get('TK_user_id')
                                     )
                                 )
-                            # Carrega as colunas
                             for column in val.get("columns", []):
                                 self.__boards[b_id]["columns"].append(
                                     Column(
@@ -68,7 +67,6 @@ class TaskRecord:
                                         color = column.get('CO_color')
                                     )
                                 )
-                            # Garante colunas padrão caso a lista esteja vazia
                             if not self.__boards[b_id]["columns"]:
                                 self.__boards[b_id]["columns"] = self.default_columns()
                 else:
@@ -121,7 +119,6 @@ class TaskRecord:
             return other_cols + [feito_col]
         return other_cols
 
-    # Mantém compatibilidade com outros nomes possíveis
     def get_columns_by_board(self, board_id: str = 'default'):
         return self.get_columns(board_id)
 
@@ -210,15 +207,16 @@ class TaskRecord:
         self.write()
         return True
     
-    def create_task(self, titulo: str, descricao: str, board_id: str = 'default', status: str = 'pendente'):
+    def create_task(self, titulo: str, descricao: str, board_id: str = 'default', status: str = 'pendente', user_id: str = None):
         """Cria uma task nova"""
         self.__ensure_board(board_id)
         task = Task(
-            id        = str(uuid4()),
-            board_id  = board_id,
-            titulo    = titulo,
-            descricao = descricao,
-            status    = status
+            id         = str(uuid4()),
+            board_id   = board_id,
+            titulo     = titulo,
+            descricao  = descricao,
+            status     = status,
+            user_id = user_id
         )
         
         self.__boards[board_id]["tasks"].append(task)

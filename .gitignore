@@ -35,3 +35,4 @@ Thumbs.db
 
 # Aplicação
 app/controllers/db/tasks.json
+app/controllers/db/boards.json

@@ -1,5 +1,5 @@
 from bottle import template
-from app.controllers.taskrecord import TaskRecord
+from app.controllers.board_record import BoardRecord
 
 class Application():
 
@@ -9,7 +9,7 @@ class Application():
             'helper': self.helper,
             'board': self.board
         }
-        self.task_record = TaskRecord()
+        self.task_record = BoardRecord()
 
     def render(self, page: str, parameter = None):
         content = self.pages.get(page, self.home)
