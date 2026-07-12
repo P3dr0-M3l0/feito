@@ -239,8 +239,8 @@
             <p class="text-label-md font-label-md text-on-surface-variant px-sm pb-xs">Mostrar colunas</p>
             % for col in columns:
             <label class="flex items-center gap-sm px-sm py-xs rounded-lg hover:bg-surface-container cursor-pointer">
-                <input type="checkbox" value="{{ col['id'] }}" checked class="rounded accent-primary">
-                <span class="text-body-md text-on-surface">{{ col['name'] }}</span>
+                <input type="checkbox" value="{{ col.id }}" checked class="rounded accent-primary">
+                <span class="text-body-md text-on-surface">{{ col.name }}</span>
             </label>
             % end
         </div>
@@ -272,32 +272,32 @@
 <div class="flex gap-column-gap h-full items-start min-w-max">
 
 % for col in columns:
-    % col_tasks = [t for t in tasks if t.status == col['id']]
-    <!-- Coluna: {{ col['name'] }} -->
-    <div class="kanban-column w-[320px] shrink-0 bg-surface-container-low rounded-xl flex flex-col max-h-full border border-outline-variant/20" data-status="{{ col['id'] }}">
+    % col_tasks = [t for t in tasks if t.status == col.id]
+    <!-- Coluna: {{ col.name }} -->
+    <div class="kanban-column w-[320px] shrink-0 bg-surface-container-low rounded-xl flex flex-col max-h-full border border-outline-variant/20" data-status="{{ col.id }}">
     <div class="p-md flex items-center justify-between border-b border-outline-variant/20">
     <div class="flex items-center gap-sm">
-    <div class="w-3 h-3 rounded-full {{ col['color'] }}"></div>
-    <h2 class="font-headline-md text-body-lg text-on-surface">{{ col['name'] }}</h2>
+    <div class="w-3 h-3 rounded-full {{ col.color }}"></div>
+    <h2 class="font-headline-md text-body-lg text-on-surface">{{ col.name }}</h2>
     <span class="bg-surface-variant text-on-surface-variant px-2 py-0.5 rounded-full text-label-md font-label-md">{{ len(col_tasks) }}</span>
     </div>
     <div class="flex items-center gap-1">
         <!-- Botão contextual para adicionar tarefa direto na coluna -->
-        <button type="button" class="btn-add-task-col text-on-surface-variant hover:bg-surface-container p-1 rounded-full" data-status="{{ col['id'] }}" data-status-label="{{ col['name'] }}">
+        <button type="button" class="btn-add-task-col text-on-surface-variant hover:bg-surface-container p-1 rounded-full" data-status="{{ col.id }}" data-status-label="{{ col.name }}">
             <span class="material-symbols-outlined text-[20px]">add</span>
         </button>
         <!-- Menu Dropdown dos 3 pontinhos -->
         <div class="relative inline-block text-left">
-            <button class="btn-col-options text-on-surface-variant hover:bg-surface-container p-1 rounded-full" data-status="{{ col['id'] }}" data-name="{{ col['name'] }}">
+            <button class="btn-col-options text-on-surface-variant hover:bg-surface-container p-1 rounded-full" data-status="{{ col.id }}" data-name="{{ col.name }}">
                 <span class="material-symbols-outlined text-[20px]">more_horiz</span>
             </button>
             <div class="col-options-dropdown hidden absolute right-0 mt-1 w-40 rounded-xl bg-surface-container-lowest border border-outline-variant/30 shadow-lg z-40 overflow-hidden">
-                <button type="button" class="btn-renomear-col w-full text-left px-md py-sm text-body-md text-on-surface hover:bg-surface-container transition-colors flex items-center gap-xs" data-status="{{ col['id'] }}" data-name="{{ col['name'] }}">
+                <button type="button" class="btn-renomear-col w-full text-left px-md py-sm text-body-md text-on-surface hover:bg-surface-container transition-colors flex items-center gap-xs" data-status="{{ col.id }}" data-name="{{ col.name }}">
                     <span class="material-symbols-outlined text-[18px]">edit</span> Renomear
                 </button>
-                % if col['id'] not in ['pendente', 'fazendo', 'feito']:
+                % if col.id not in ['pendente', 'fazendo', 'feito']:
                 <form action="/column/delete" method="POST" class="w-full">
-                    <input type="hidden" name="column_id" value="{{ col['id'] }}">
+                    <input type="hidden" name="column_id" value="{{ col.id }}">
                     <button type="submit" class="w-full text-left px-md py-sm text-body-md text-error hover:bg-surface-container transition-colors flex items-center gap-xs">
                         <span class="material-symbols-outlined text-[18px]">delete</span> Excluir
                     </button>
@@ -309,12 +309,12 @@
     </div>
     <div class="p-md flex flex-col gap-md overflow-y-auto no-scrollbar flex-1" data-cards>
     % for task in col_tasks:
-    <div class="kanban-card bg-surface-container-lowest p-md rounded-xl card-shadow border border-outline-variant/10 {{ 'opacity-75' if col['id'] == 'feito' else '' }}" data-id="{{ task.id }}">
+    <div class="kanban-card bg-surface-container-lowest p-md rounded-xl card-shadow border border-outline-variant/10 {{ 'opacity-75' if col.id == 'feito' else '' }}" data-id="{{ task.id }}">
     <div class="flex gap-sm mb-sm flex-wrap">
     <span class="bg-primary/10 text-primary px-2 py-1 rounded-full text-label-md font-label-md">Tarefa</span>
     </div>
-    <h3 class="font-headline-md text-body-lg text-on-surface mb-xs {{ 'line-through text-outline' if col['id'] == 'feito' else '' }}">{{ task.titulo }}</h3>
-    <p class="font-body-md text-body-md text-on-surface-variant line-clamp-2 mb-md {{ 'line-through text-outline' if col['id'] == 'feito' else '' }}">{{ task.descricao }}</p>
+    <h3 class="font-headline-md text-body-lg text-on-surface mb-xs {{ 'line-through text-outline' if col.id == 'feito' else '' }}">{{ task.titulo }}</h3>
+    <p class="font-body-md text-body-md text-on-surface-variant line-clamp-2 mb-md {{ 'line-through text-outline' if col.id == 'feito' else '' }}">{{ task.descricao }}</p>
     <div class="flex items-center justify-between mt-auto pt-sm border-t border-outline-variant/10">
     <div class="w-6 h-6 rounded-full overflow-hidden bg-surface-container flex items-center justify-center text-label-md text-primary font-bold">
                                         {{ task.titulo[0].upper() if task.titulo else 'T' }}
@@ -367,19 +367,19 @@
 <div>
 <label class="block text-label-md font-label-md text-on-surface-variant mb-xs">Status Inicial</label>
 <!-- Custom Select de Status -->
-<input type="hidden" name="status" value="{{ columns[0]['id'] if columns else 'pendente' }}">
+<input type="hidden" name="status" value="{{ columns[0].id if columns else 'pendente' }}">
 <div class="relative" id="custom-status-select">
     <button type="button" id="custom-status-btn"
         class="w-full px-md py-sm rounded-lg border border-outline-variant hover:border-primary focus:border-primary focus:ring-2 focus:ring-primary/20 bg-surface-container-lowest text-on-surface font-body-md text-body-md outline-none flex items-center justify-between transition-shadow">
-        <span id="custom-status-label">{{ columns[0]['name'] if columns else 'A Fazer' }}</span>
+        <span id="custom-status-label">{{ columns[0].name if columns else 'A Fazer' }}</span>
         <span class="material-symbols-outlined text-[18px] text-on-surface-variant">expand_more</span>
     </button>
     <ul id="custom-status-list" class="hidden absolute top-full left-0 right-0 mt-1 z-50 bg-surface-container-lowest border border-outline-variant/30 rounded-xl shadow-lg overflow-y-auto max-h-48 py-xs">
         % for i, col in enumerate(columns):
-        <li data-value="{{ col['id'] }}"
+        <li data-value="{{ col.id }}"
             class="px-md py-sm text-body-md text-on-surface hover:bg-surface-container cursor-pointer transition-colors flex items-center gap-sm {{ 'bg-surface-container-high' if i == 0 else '' }}">
-            <div class="w-2 h-2 rounded-full {{ col['color'] }}"></div>
-            {{ col['name'] }}
+            <div class="w-2 h-2 rounded-full {{ col.color }}"></div>
+            {{ col.name }}
         </li>
         % end
     </ul>

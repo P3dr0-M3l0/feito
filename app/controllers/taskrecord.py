@@ -3,6 +3,7 @@ import re
 from uuid import uuid4
 from threading import Lock
 from app.models.task import Task
+from app.models.column import Column
 
 
 class TaskRecord:
@@ -15,12 +16,11 @@ class TaskRecord:
         self.__lock = Lock()
         self.read()
 
-
     def default_columns(self):
         return [
-            {"id": "pendente", "name": "A Fazer", "color": "bg-secondary"},
-            {"id": "fazendo", "name": "Em Andamento", "color": "bg-orange-400"},
-            {"id": "feito", "name": "Concluído", "color": "bg-emerald-500"}
+            Column("pendente", "A Fazer", "bg-secondary"),
+            Column("fazendo", "Em Andamento", "bg-orange-400"),
+            Column("feito", "Concluído", "bg-emerald-500")
         ]
 
     def __ensure_board(self, board_id: str):
@@ -45,9 +45,10 @@ class TaskRecord:
                     for b_id, val in data.items():
                         if isinstance(val, dict) and ("columns" in val or "tasks" in val):
                             self.__boards[b_id] = {
-                                "columns": val.get("columns", self.default_columns()),
+                                "columns": [],
                                 "tasks": []
                             }
+                            # Carrega as tarefas
                             for task in val.get("tasks", []):
                                 self.__boards[b_id]["tasks"].append(
                                     Task(
@@ -58,8 +59,21 @@ class TaskRecord:
                                         status    = task.get('TK_status')
                                     )
                                 )
+                            # Carrega as colunas
+                            for column in val.get("columns", []):
+                                self.__boards[b_id]["columns"].append(
+                                    Column(
+                                        id    = column.get('id'),
+                                        name  = column.get('name'),
+                                        color = column.get('color')
+                                    )
+                                )
+                            # Garante colunas padrão caso a lista esteja vazia
+                            if not self.__boards[b_id]["columns"]:
+                                self.__boards[b_id]["columns"] = self.default_columns()
                 else:
                     self.__boards = {"default": {"columns": self.default_columns(), "tasks": []}}
+                    self.write()
         except (FileNotFoundError, json.JSONDecodeError):
             self.__boards = {"default": {"columns": self.default_columns(), "tasks": []}}
             self.write()
@@ -74,8 +88,11 @@ class TaskRecord:
                         lista_dict_tasks = []
                         for task in board_data["tasks"]:
                             lista_dict_tasks.append(task.to_dict())
+                        lista_dict_columns = []
+                        for column in board_data["columns"]:
+                            lista_dict_columns.append(column.to_dict())
                         dict_save[b_id] = {
-                            "columns": board_data["columns"],
+                            "columns": lista_dict_columns,
                             "tasks": lista_dict_tasks
                         }
                     json.dump(dict_save, arq, ensure_ascii=False, indent=4, sort_keys=True)
@@ -87,15 +104,15 @@ class TaskRecord:
     # =--- Manipulação de Colunas
     # =----------------------------------------------------
 
-    def get_columns_by_board(self, board_id: str = 'default'):
-        """Retorna a lista de colunas ativas de um board específico, garantindo 'feito' no fim"""
+    def get_columns(self, board_id: str = 'default'):
+        """Retorna a lista de colunas ativas de um board específico"""
         self.__ensure_board(board_id)
         cols = self.__boards[board_id]["columns"]
         
         feito_col = None
         other_cols = []
         for col in cols:
-            if col['id'] == 'feito':
+            if col.id == 'feito':
                 feito_col = col
             else:
                 other_cols.append(col)
@@ -103,6 +120,10 @@ class TaskRecord:
         if feito_col:
             return other_cols + [feito_col]
         return other_cols
+
+    # Mantém compatibilidade com outros nomes possíveis
+    def get_columns_by_board(self, board_id: str = 'default'):
+        return self.get_columns(board_id)
 
     def create_column(self, name: str, color: str = 'bg-primary', board_id: str = 'default'):
         """Cria uma nova coluna dinamicamente para um board específico"""
@@ -114,7 +135,7 @@ class TaskRecord:
             
         cols = self.__boards[board_id]["columns"]
         for col in cols:
-            if col['id'] == col_id:
+            if col.id == col_id:
                 return False
 
         cores_permitidas = [
@@ -124,11 +145,11 @@ class TaskRecord:
         if color not in cores_permitidas:
             color = 'bg-primary'
         
-        cols.append({
-            "id": col_id,
-            "name": name,
-            "color": color
-        })
+        cols.append(Column(
+            id=col_id,
+            name=name,
+            color=color
+        ))
         self.write()
         return True
 
@@ -140,7 +161,7 @@ class TaskRecord:
             return False
             
         self.__boards[board_id]["columns"] = [
-            col for col in self.__boards[board_id]["columns"] if col['id'] != col_id
+            col for col in self.__boards[board_id]["columns"] if col.id != col_id
         ]
         
         for task in self.__boards[board_id]["tasks"]:
@@ -156,8 +177,8 @@ class TaskRecord:
         if not new_name.strip():
             return False
         for col in self.__boards[board_id]["columns"]:
-            if col['id'] == col_id:
-                col['name'] = new_name
+            if col.id == col_id:
+                col.name = new_name
                 self.write()
                 return True
         return False
