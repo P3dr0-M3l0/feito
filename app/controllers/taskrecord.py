@@ -63,9 +63,9 @@ class TaskRecord:
                             for column in val.get("columns", []):
                                 self.__boards[b_id]["columns"].append(
                                     Column(
-                                        id    = column.get('id'),
-                                        name  = column.get('name'),
-                                        color = column.get('color')
+                                        id    = column.get('CO_id'),
+                                        name  = column.get('CO_name'),
+                                        color = column.get('CO_color')
                                     )
                                 )
                             # Garante colunas padrão caso a lista esteja vazia
