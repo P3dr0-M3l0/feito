@@ -164,7 +164,7 @@
     </script>
 <link href="/static/css/board.css" rel="stylesheet" type="text/css">
 </head>
-<body class="bg-background text-on-background font-body-md min-h-screen flex overflow-hidden">
+<body class="bg-background text-on-background font-body-md min-h-screen flex overflow-hidden" data-board-id="{{ board_id }}">
 <!-- SideNavBar (from JSON) -->
 <nav class="hidden lg:flex flex-col h-screen sticky top-0 p-md bg-surface-container-low dark:bg-inverse-surface border-r border-outline-variant w-64 shrink-0">
 <!-- Brand: igual ao header da home -->
@@ -179,21 +179,17 @@
 </div>
 <!-- Navigation Links -->
 <div class="flex flex-col gap-sm flex-1">
-<a class="flex items-center gap-md bg-secondary-container dark:bg-secondary text-on-secondary-container dark:text-on-secondary rounded-xl px-md py-sm" href="#">
+<a class="flex items-center gap-md bg-secondary-container text-on-secondary-container rounded-xl px-md py-sm" href="/board?board_id={{ board_id }}">
 <span class="material-symbols-outlined" data-icon="view_kanban">view_kanban</span>
 <span class="">Board</span>
 </a>
-<a class="flex items-center gap-md text-on-surface-variant dark:text-on-surface-variant px-md py-sm hover:bg-surface-container-high dark:hover:bg-surface-variant rounded-xl" href="#">
-<span class="material-symbols-outlined" data-icon="list_alt">list_alt</span>
-<span class="">List</span>
+<a class="flex items-center gap-md text-on-surface-variant px-md py-sm hover:bg-surface-container-high rounded-xl" href="/dashboard">
+<span class="material-symbols-outlined">dashboard</span>
+<span>Meus Quadros</span>
 </a>
-<a class="flex items-center gap-md text-on-surface-variant dark:text-on-surface-variant px-md py-sm hover:bg-surface-container-high dark:hover:bg-surface-variant rounded-xl" href="#">
-<span class="material-symbols-outlined" data-icon="calendar_month">calendar_month</span>
-<span class="">Calendar</span>
-</a>
-<a class="flex items-center gap-md text-on-surface-variant dark:text-on-surface-variant px-md py-sm hover:bg-surface-container-high dark:hover:bg-surface-variant rounded-xl" href="#">
-<span class="material-symbols-outlined" data-icon="bar_chart">bar_chart</span>
-<span class="">Analytics</span>
+<a class="flex items-center gap-md text-on-surface-variant px-md py-sm hover:bg-surface-container-high rounded-xl" href="/logout">
+<span class="material-symbols-outlined">logout</span>
+<span>Sair</span>
 </a>
 </div>
 </nav>
@@ -206,29 +202,33 @@
 <button class="text-on-surface hover:bg-surface-container p-sm rounded-full transition-colors active:scale-95">
 <span class="material-symbols-outlined">menu</span>
 </button>
-<span class="text-headline-md font-display font-bold text-primary dark:text-primary-fixed-dim">Feito</span>
+<a href="/dashboard" class="text-headline-md font-display font-bold text-primary flex items-center gap-2">
+    <span class="material-symbols-outlined" style="font-variation-settings: 'FILL' 1; font-size: 24px;">view_kanban</span>
+    Feito
+</a>
 </div>
 <!-- Desktop Board Title (Centered conceptually, pushed right on mobile) -->
 <div class="hidden lg:block text-headline-md font-headline-md text-on-surface ml-xl">
-                Meu Quadro de Testes
-            </div>
+    {{ board_name }}
+</div>
 <!-- Trailing Actions -->
 <div class="flex items-center gap-sm ml-auto">
 <div class="relative flex items-center">
     <span class="material-symbols-outlined absolute left-3 text-secondary pointer-events-none" style="font-size: 20px;">search</span>
     <input type="text" id="search-input" placeholder="Buscar tarefas..." class="pl-9 pr-4 py-sm rounded-full border border-outline-variant focus:border-primary focus:ring-2 focus:ring-primary/20 bg-surface text-on-surface font-body-md text-body-md transition-shadow outline-none w-48 focus:w-64 transition-all duration-300">
 </div>
-<button class="text-secondary dark:text-secondary-fixed-dim hover:bg-surface-container dark:hover:bg-surface-container-highest transition-colors active:scale-95 p-sm rounded-full">
-<span class="material-symbols-outlined" data-icon="notifications">notifications</span>
-</button>
-<div class="w-8 h-8 rounded-full overflow-hidden ml-sm ring-2 ring-surface-container cursor-pointer">
-<img alt="User profile photo" class="w-full h-full object-cover" data-alt="A professional headshot of a smiling user in a modern office environment, softly lit, representing a clean and approachable digital workspace avatar." src="https://lh3.googleusercontent.com/aida-public/AB6AXuAC5G1nKpvTlwknc8QQa40DIUd6Cz1Tg_dqcII--1OKxZS9zi41btdaOpWzzPS7P11sWgC1n4-5nqrvIKfdFKTfwslC-QxervYkDMfVFrJ1wYKZ3j9F1wCshL8UBYfVC3jApNdolZfBXT5cu8YMUxWSGYNnYiGdjTdQzrBMZZfpi_MhGnA4zslnSZQnPNIlTna9Syk5j0yyVeBHjRtPuUQ82XpQ4Wg066as-ZKhiuGh2rtQi5K8d-poh8pTEmBoh4dcbRtTQs4fyGuw">
-</div>
+<a href="/logout" class="text-secondary hover:bg-surface-container transition-colors active:scale-95 p-sm rounded-full" title="Sair">
+<span class="material-symbols-outlined">logout</span>
+</a>
+<a href="/dashboard" class="w-8 h-8 rounded-full overflow-hidden ml-sm ring-2 ring-surface-container cursor-pointer flex items-center justify-center bg-tertiary-container" title="Voltar ao Dashboard">
+    % _initial = user.name[0].upper() if user and user.name else 'U'
+    <span class="text-label-md font-bold text-on-tertiary-container">{{ _initial }}</span>
+</a>
 </div>
 </header>
 <!-- Action Bar -->
 <div class="px-board-padding py-md flex items-center justify-between border-b border-outline-variant/30 bg-surface relative">
-<h1 class="lg:hidden text-headline-md font-headline-md text-on-surface">Meu Quadro de Testes</h1>
+<h1 class="lg:hidden text-headline-md font-headline-md text-on-surface">{{ board_name }}</h1>
 <div class="hidden lg:flex items-center gap-sm">
     <!-- Filter Button + Dropdown -->
     <div class="relative">
@@ -298,6 +298,7 @@
                 % if col.id not in ['pendente', 'fazendo', 'feito']:
                 <form action="/column/delete" method="POST" class="w-full">
                     <input type="hidden" name="column_id" value="{{ col.id }}">
+                    <input type="hidden" name="board_id" value="{{ board_id }}">
                     <button type="submit" class="w-full text-left px-md py-sm text-body-md text-error hover:bg-surface-container transition-colors flex items-center gap-xs">
                         <span class="material-symbols-outlined text-[18px]">delete</span> Excluir
                     </button>
@@ -316,9 +317,10 @@
     <h3 class="font-headline-md text-body-lg text-on-surface mb-xs {{ 'line-through text-outline' if col.id == 'feito' else '' }}">{{ task.titulo }}</h3>
     <p class="font-body-md text-body-md text-on-surface-variant line-clamp-2 mb-md {{ 'line-through text-outline' if col.id == 'feito' else '' }}">{{ task.descricao }}</p>
     <div class="flex items-center justify-between mt-auto pt-sm border-t border-outline-variant/10">
-    <div class="w-6 h-6 rounded-full overflow-hidden bg-surface-container flex items-center justify-center text-label-md text-primary font-bold">
-                                        {{ task.titulo[0].upper() if task.titulo else 'T' }}
-                                    </div>
+    <div class="w-6 h-6 rounded-full overflow-hidden bg-tertiary-container flex items-center justify-center text-label-md text-on-tertiary-container font-bold" title="{{ users_map.get(task.owner_id, 'Desconhecido') }}">
+        % owner_name = users_map.get(task.owner_id, '')
+        {{ owner_name[0].upper() if owner_name else (task.titulo[0].upper() if task.titulo else '?') }}
+    </div>
     <div class="flex gap-1 items-center">
     <button type="button" class="btn-editar-tarefa text-outline hover:text-primary transition-colors mr-1" data-id="{{ task.id }}" data-titulo="{{ task.titulo }}" data-descricao="{{ task.descricao }}">
         <span class="material-symbols-outlined text-[18px]">edit</span>
@@ -349,6 +351,7 @@
 <!-- Modal: Nova Tarefa -->
 <div class="hidden fixed inset-0 z-50 flex items-center justify-center p-sm sm:p-lg bg-on-background/40 backdrop-blur-sm" id="newTaskModal">
 <form action="/task/create" method="POST" class="bg-surface-container-lowest w-full max-w-md rounded-[24px] shadow-xl flex flex-col overflow-visible">
+<input type="hidden" name="board_id" value="{{ board_id }}">
 <div class="px-lg py-md border-b border-outline-variant/20 flex items-center justify-between">
 <h2 class="text-headline-md font-headline-md text-on-surface">Nova Tarefa</h2>
 <button type="button" class="text-on-surface-variant hover:bg-surface-container p-sm rounded-full transition-colors" id="btn-fechar-modal">
@@ -424,6 +427,7 @@
 <!-- Modal: Nova Coluna -->
 <div class="hidden fixed inset-0 z-50 flex items-center justify-center p-sm sm:p-lg bg-on-background/40 backdrop-blur-sm" id="newColumnModal">
 <form action="/column/create" method="POST" class="bg-surface-container-lowest w-full max-w-md rounded-[24px] shadow-xl overflow-hidden flex flex-col">
+<input type="hidden" name="board_id" value="{{ board_id }}">
 <div class="px-lg py-md border-b border-outline-variant/20 flex items-center justify-between">
 <h2 class="text-headline-md font-headline-md text-on-surface">Nova Coluna</h2>
 <button type="button" class="text-on-surface-variant hover:bg-surface-container p-sm rounded-full transition-colors" id="btn-fechar-col-modal">
@@ -460,6 +464,7 @@
 <!-- Modal: Renomear Coluna -->
 <div class="hidden fixed inset-0 z-50 flex items-center justify-center p-sm sm:p-lg bg-on-background/40 backdrop-blur-sm" id="renameColumnModal">
 <form action="/column/rename" method="POST" class="bg-surface-container-lowest w-full max-w-md rounded-[24px] shadow-xl overflow-hidden flex flex-col">
+<input type="hidden" name="board_id" value="{{ board_id }}">
 <div class="px-lg py-md border-b border-outline-variant/20 flex items-center justify-between">
 <h2 class="text-headline-md font-headline-md text-on-surface">Renomear Coluna</h2>
 <button type="button" class="text-on-surface-variant hover:bg-surface-container p-sm rounded-full transition-colors" id="btn-fechar-rename-col-modal">
