@@ -1,5 +1,6 @@
 import re
 import json
+import os
 from app.controllers.application import Application
 from bottle import Bottle, route, run, request, static_file
 from bottle import redirect, template, response
@@ -8,6 +9,7 @@ from bottle_websocket import websocket, GeventWebSocketServer
 
 app = Bottle()
 ctl = Application()
+SESSION_SECRET = os.getenv('SESSION_SECRET', 'chave_super_secreta')
 conexoes_por_board = {}
 
 def notificar_clientes(board_id, dados):
@@ -26,7 +28,7 @@ def notificar_clientes(board_id, dados):
 @app.route('/ws/<board_id>', apply=[websocket])
 def handle_websocket(ws, board_id):
     """Gerencia conexões WebSocket por ID de board com controle de acesso"""
-    user_id = request.get_cookie('session_id', secret='chave_super_secreta')
+    user_id = request.get_cookie('session_id', secret=SESSION_SECRET)
     board = ctl.board_record.get_board_by_id(board_id)
 
     if not user_id or not board or (board.owner_id != user_id and user_id not in board.members):
@@ -82,7 +84,7 @@ def action_login():
     
 @app.route('/dashboard', method='GET')
 def action_dashboard():
-    user_id = request.get_cookie('session_id', secret='chave_super_secreta')
+    user_id = request.get_cookie('session_id', secret=SESSION_SECRET)
     if user_id is None:
         redirect('/login')
     else:
@@ -93,7 +95,7 @@ def action_dashboard():
 
 @app.route('/board', method='GET')
 def action_board():
-    user_id = request.get_cookie('session_id', secret='chave_super_secreta')
+    user_id = request.get_cookie('session_id', secret=SESSION_SECRET)
     if user_id is None:
         redirect('/login')
     else:
@@ -112,7 +114,7 @@ def action_board():
 
 @app.route('/board/create', method='POST')
 def action_create_board():
-    user_id = request.get_cookie('session_id', secret='chave_super_secreta')
+    user_id = request.get_cookie('session_id', secret=SESSION_SECRET)
     if user_id is None:
         return redirect('/login')
     
@@ -128,7 +130,7 @@ def action_create_board():
 
 @app.route('/task/create', method='POST')
 def action_create_task():
-    user_id  = request.get_cookie('session_id', secret='chave_super_secreta')
+    user_id  = request.get_cookie('session_id', secret=SESSION_SECRET)
     titulo   = request.forms.get('titulo')
     descricao = request.forms.get('descricao')
     status   = request.forms.get('status', 'pendente')
@@ -252,7 +254,7 @@ def action_rename_column():
 
 @app.route('/board/add_member', method='POST')
 def action_board_add_member():
-    user_id = request.get_cookie('session_id', secret='chave_super_secreta')
+    user_id = request.get_cookie('session_id', secret=SESSION_SECRET)
     if not user_id:
         return {'success': False, 'error': 'Usuário não autenticado'}
 
@@ -310,7 +312,7 @@ def action_create_user():
         
 @app.route('/logout', method='GET')
 def action_user_logout():
-    response.set_cookie('session_id', '', secret='chave_super_secreta', path='/')
+    response.set_cookie('session_id', '', secret=SESSION_SECRET, path='/')
     return redirect('/login')
 
 # --------------
@@ -330,7 +332,7 @@ def action_user_login():
         erro = str(e)
     if erro:
         return ctl.render('login', erro)
-    response.set_cookie('session_id', user.id, secret='chave_super_secreta', path='/')
+    response.set_cookie('session_id', user.id, secret=SESSION_SECRET, path='/')
     return redirect('/dashboard')
     
 #-----------------------------------------------------------------------------

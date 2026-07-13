@@ -2,15 +2,20 @@
 FROM python:3.12-slim
 
 # Definir o diretório de trabalho
-WORKDIR /bmeta
+WORKDIR /app
 
-# Atualizar o pip e instalar as bibliotecas necessárias
-RUN pip install --upgrade pip && \
-    pip install bottle eventlet python-socketio reportlab jinja2 pytz filelock
+# Copiar os arquivos de dependência primeiro para aproveitar cache de camadas do Docker
+COPY requirements.txt .
 
-# Expor a porta que o aplicativo usa
+# Atualizar pip e instalar dependências do projeto
+RUN pip install --no-cache-dir --upgrade pip && \
+    pip install --no-cache-dir -r requirements.txt
+
+# Copiar o restante do código do projeto
+COPY . .
+
+# Expor a porta do Bottle
 EXPOSE 8080
 
-# Comando para executar a aplicação
+# Rodar a aplicação
 CMD ["python3", "route.py"]
-
