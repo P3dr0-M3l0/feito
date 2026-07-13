@@ -107,3 +107,9 @@ class UserRecord:
             if user.id == user_id:
                 return user
         return None
+
+    def get_user_by_username(self, username: str):
+        for user in self.__users:
+            if user.username.lower() == username.lower():
+                return user
+        return None

@@ -222,7 +222,7 @@
 </a>
 <a href="/dashboard" class="w-8 h-8 rounded-full overflow-hidden ml-sm ring-2 ring-surface-container cursor-pointer flex items-center justify-center bg-tertiary-container" title="Voltar ao Dashboard">
     % _initial = user.name[0].upper() if user and user.name else 'U'
-    <span class="text-label-md font-bold text-on-tertiary-container">{{ _initial }}</span>
+    <span id="user-avatar-initial" class="text-label-md font-bold text-on-tertiary-container">{{ _initial }}</span>
 </a>
 </div>
 </header>
@@ -263,7 +263,37 @@
         </div>
     </div>
 </div>
-<button class="ml-auto lg:ml-0 flex items-center gap-xs bg-tertiary hover:bg-tertiary/90 text-on-tertiary px-lg py-sm rounded-full font-label-md text-label-md transition-colors shadow-sm" id="btn-nova-tarefa">
+    <!-- Lista de Membros do Quadro -->
+    <div class="flex items-center ml-auto mr-md gap-xs">
+        <!-- Contêiner de Avatares dos Membros -->
+        <div id="board-members-list" class="flex -space-x-2 overflow-hidden">
+            <!-- Owner do Quadro -->
+            % owner_name = users_map.get(board.owner_id, "Proprietário")
+            % owner_initial = owner_name[0].upper() if owner_name else '?'
+            <div class="inline-block h-8 w-8 rounded-full ring-2 ring-surface bg-primary text-on-primary flex items-center justify-center text-label-sm font-bold cursor-help" title="Proprietário: {{ owner_name }}">
+                {{ owner_initial }}
+            </div>
+            <!-- Outros Membros -->
+            % for member_id in board.members:
+                % if member_id != board.owner_id:
+                    % m_name = users_map.get(member_id, "Membro")
+                    % m_initial = m_name[0].upper() if m_name else '?'
+                    <div class="inline-block h-8 w-8 rounded-full ring-2 ring-surface bg-tertiary text-on-tertiary flex items-center justify-center text-label-sm font-bold cursor-help" title="Membro: {{ m_name }}" data-member-id="{{ member_id }}">
+                        {{ m_initial }}
+                    </div>
+                % end
+            % end
+        </div>
+        
+        <!-- Botão Convidar (Apenas se o usuário atual for o proprietário) -->
+        % if user.id == board.owner_id:
+            <button id="btn-convidar-membro" class="h-8 w-8 rounded-full bg-surface-container hover:bg-surface-container-high border border-outline-variant/30 flex items-center justify-center text-on-surface-variant hover:text-primary transition-all active:scale-95 cursor-pointer ml-1" title="Convidar membro para este quadro">
+                <span class="material-symbols-outlined text-[20px]">person_add</span>
+            </button>
+        % end
+    </div>
+
+<button class="flex items-center gap-xs bg-tertiary hover:bg-tertiary/90 text-on-tertiary px-lg py-sm rounded-full font-label-md text-label-md transition-colors shadow-sm" id="btn-nova-tarefa">
     <span class="material-symbols-outlined text-[18px]">add</span>Nova Tarefa
 </button>
 </div>
@@ -481,6 +511,29 @@
 <div class="px-lg py-md border-t border-outline-variant/20 bg-surface flex justify-end gap-sm mt-auto">
 <button type="button" class="px-lg py-sm rounded-full text-primary hover:bg-surface-container font-label-md text-label-md transition-colors" id="btn-cancelar-rename-col-modal">Cancelar</button>
 <button type="submit" class="px-lg py-sm rounded-full bg-primary hover:bg-surface-tint text-on-primary font-label-md text-label-md transition-colors shadow-sm">Salvar</button>
+</div>
+</form>
+</div>
+<!-- Modal: Convidar Membro -->
+<div class="hidden fixed inset-0 z-50 flex items-center justify-center p-sm sm:p-lg bg-on-background/40 backdrop-blur-sm" id="addMemberModal">
+<form action="/board/add_member" method="POST" class="bg-surface-container-lowest w-full max-w-md rounded-[24px] shadow-xl overflow-hidden flex flex-col">
+<input type="hidden" name="board_id" value="{{ board_id }}">
+<div class="px-lg py-md border-b border-outline-variant/20 flex items-center justify-between">
+<h2 class="text-headline-md font-headline-md text-on-surface">Convidar Membro</h2>
+<button type="button" class="text-on-surface-variant hover:bg-surface-container p-sm rounded-full transition-colors" id="btn-fechar-add-member-modal">
+<span class="material-symbols-outlined">close</span>
+</button>
+</div>
+<div class="p-lg flex flex-col gap-md">
+<div>
+    <label class="block text-label-md font-label-md text-on-surface-variant mb-xs">Nome de Usuário (Username)</label>
+    <input name="username" required maxlength="50" autocomplete="off" placeholder="Digite o username..." class="w-full px-md py-sm rounded-lg border border-outline-variant focus:border-primary focus:ring-2 focus:ring-primary/20 bg-surface-container-lowest text-on-surface font-body-md text-body-md transition-shadow outline-none animate-none" type="text">
+    <p id="add-member-error" class="hidden text-error text-label-md mt-sm"></p>
+</div>
+</div>
+<div class="px-lg py-md border-t border-outline-variant/20 bg-surface flex justify-end gap-sm mt-auto">
+<button type="button" class="px-lg py-sm rounded-full text-primary hover:bg-surface-container font-label-md text-label-md transition-colors" id="btn-cancelar-add-member-modal">Cancelar</button>
+<button type="submit" class="px-lg py-sm rounded-full bg-primary hover:bg-surface-tint text-on-primary font-label-md text-label-md transition-colors shadow-sm">Convidar</button>
 </div>
 </form>
 </div>
