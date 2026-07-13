@@ -1016,6 +1016,80 @@ document.addEventListener('DOMContentLoaded', () => {
                 }
             }
         }
+
+        else if (acao === 'membro_adicionado') {
+            const member = data.member;
+            const list = document.getElementById('board-members-list');
+            if (list && !list.querySelector(`[data-member-id="${member.id}"]`)) {
+                const avatar = document.createElement('div');
+                avatar.className = 'inline-block h-8 w-8 rounded-full ring-2 ring-surface bg-tertiary text-on-tertiary flex items-center justify-center text-label-sm font-bold cursor-help';
+                avatar.setAttribute('data-member-id', member.id);
+                avatar.setAttribute('title', `Membro: ${member.name}`);
+                avatar.textContent = member.initial;
+                list.appendChild(avatar);
+            }
+        }
     };
+
+    // ================================================================
+    //  Convidar Membro Modal & AJAX
+    // ================================================================
+    const btnConvidarMembro = document.getElementById('btn-convidar-membro');
+    const addMemberModal = document.getElementById('addMemberModal');
+    const btnFecharAddMember = document.getElementById('btn-fechar-add-member-modal');
+    const btnCancelarAddMember = document.getElementById('btn-cancelar-add-member-modal');
+    const formAddMember = addMemberModal?.querySelector('form');
+    const addMemberError = document.getElementById('add-member-error');
+
+    if (btnConvidarMembro && addMemberModal) {
+        btnConvidarMembro.addEventListener('click', () => {
+            if (addMemberError) {
+                addMemberError.textContent = '';
+                addMemberError.classList.add('hidden');
+            }
+            addMemberModal.classList.remove('hidden');
+        });
+    }
+
+    const fecharAddMemberModal = () => {
+        if (addMemberModal) {
+            addMemberModal.classList.add('hidden');
+            formAddMember?.reset();
+        }
+    };
+
+    if (btnFecharAddMember) btnFecharAddMember.addEventListener('click', fecharAddMemberModal);
+    if (btnCancelarAddMember) btnCancelarAddMember.addEventListener('click', fecharAddMemberModal);
+    if (addMemberModal) {
+        addMemberModal.addEventListener('click', (e) => {
+            if (e.target === addMemberModal) fecharAddMemberModal();
+        });
+    }
+
+    if (formAddMember) {
+        formAddMember.addEventListener('submit', async (e) => {
+            e.preventDefault();
+            if (addMemberError) {
+                addMemberError.textContent = '';
+                addMemberError.classList.add('hidden');
+            }
+
+            const res = await fetch('/board/add_member', {
+                method: 'POST',
+                headers: { 'Accept': 'application/json' },
+                body: new FormData(formAddMember)
+            });
+
+            const data = await res.json();
+            if (data.success) {
+                fecharAddMemberModal();
+            } else {
+                if (addMemberError) {
+                    addMemberError.textContent = data.error || 'Ocorreu um erro ao convidar o usuário.';
+                    addMemberError.classList.remove('hidden');
+                }
+            }
+        });
+    }
 
 });

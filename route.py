@@ -25,7 +25,14 @@ def notificar_clientes(board_id, dados):
 
 @app.route('/ws/<board_id>', apply=[websocket])
 def handle_websocket(ws, board_id):
-    """Gerencia conexões WebSocket por ID de board"""
+    """Gerencia conexões WebSocket por ID de board com controle de acesso"""
+    user_id = request.get_cookie('session_id', secret='chave_super_secreta')
+    board = ctl.board_record.get_board_by_id(board_id)
+
+    if not user_id or not board or (board.owner_id != user_id and user_id not in board.members):
+        ws.close()
+        return
+
     if board_id not in conexoes_por_board:
         conexoes_por_board[board_id] = []
     conexoes_por_board[board_id].append(ws)
@@ -242,6 +249,47 @@ def action_rename_column():
     if request.headers.get('Accept') == 'application/json' or request.is_ajax:
         return {'success': success}
     return redirect(f'/board?board_id={board_id}')
+
+@app.route('/board/add_member', method='POST')
+def action_board_add_member():
+    user_id = request.get_cookie('session_id', secret='chave_super_secreta')
+    if not user_id:
+        return {'success': False, 'error': 'Usuário não autenticado'}
+
+    board_id = request.forms.get('board_id')
+    username = request.forms.get('username')
+
+    if not board_id or not username:
+        return {'success': False, 'error': 'Parâmetros inválidos'}
+
+    board = ctl.board_record.get_board_by_id(board_id)
+    if not board:
+        return {'success': False, 'error': 'Quadro não encontrado'}
+
+    if board.owner_id != user_id:
+        return {'success': False, 'error': 'Apenas o proprietário do quadro pode convidar membros'}
+
+    invited_user = ctl.user_record.get_user_by_username(username)
+    if not invited_user:
+        return {'success': False, 'error': 'Usuário não encontrado'}
+
+    if invited_user.id == board.owner_id:
+        return {'success': False, 'error': 'O proprietário já é membro do quadro'}
+
+    success = ctl.board_record.add_member(board_id, invited_user.id)
+    if not success:
+        return {'success': False, 'error': 'Usuário já é membro deste quadro'}
+
+    notificar_clientes(board_id, {
+        "acao": "membro_adicionado",
+        "member": {
+            "id": invited_user.id,
+            "name": invited_user.name,
+            "initial": invited_user.name[0].upper() if invited_user.name else '?'
+        }
+    })
+
+    return {'success': True}
 
 # ----------------
 # Rotas de Cadasto

@@ -1,4 +1,4 @@
-from bottle import template
+from bottle import template, redirect
 from app.controllers.user_record import UserRecord
 from app.controllers.board_record import BoardRecord
 
@@ -45,8 +45,15 @@ class Application():
 
     def board(self, user=None, board_id: str = 'default'):
         board_obj = self.board_record.get_board_by_id(board_id)
+        if not board_obj:
+            return redirect('/dashboard')
+
+        # Enforça controle de acesso: apenas o proprietário (owner) ou membros podem acessar o quadro
+        if board_obj.owner_id != user.id and user.id not in board_obj.members:
+            return redirect('/dashboard')
+
         board_tasks = self.board_record.get_tasks_by_board(board_id)
         columns = self.board_record.get_columns_by_board(board_id)
         users_map = {u.id: u.name for u in self.user_record.users}
         board_name = board_obj.name if board_obj else board_id
-        return template('app/views/html/board.tpl', tasks=board_tasks, columns=columns, user=user, users_map=users_map, board_id=board_id, board_name=board_name)
+        return template('app/views/html/board.tpl', tasks=board_tasks, columns=columns, user=user, users_map=users_map, board_id=board_id, board_name=board_name, board=board_obj)
