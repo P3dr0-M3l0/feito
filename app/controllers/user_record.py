@@ -12,7 +12,10 @@ class UserRecord:
         self.__lock = Lock()
         self.__users = []
         self.read()
-        
+    
+    @property
+    def users(self):
+        return self.__users
         
     # =----------------------------------------------------
     # =--- JSON

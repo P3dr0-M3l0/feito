@@ -1,6 +1,7 @@
 class Board:
-    def __init__(self, id: str, owner_id: str = None, members: list = None, columns: list = None, tasks: list = None):
+    def __init__(self, id: str, name: str = None, owner_id: str = None, members: list = None, columns: list = None, tasks: list = None):
         self.__id = id
+        self.__name = name if name is not None else id
         self.__owner_id = owner_id
         self.__members = members if members is not None else []
         self.__columns = columns if columns is not None else []
@@ -9,6 +10,14 @@ class Board:
     @property
     def id(self):
         return self.__id
+
+    @property
+    def name(self):
+        return self.__name
+
+    @name.setter
+    def name(self, new_name: str):
+        self.__name = new_name
 
     @property
     def owner_id(self):
@@ -40,6 +49,7 @@ class Board:
 
     def to_dict(self):
         return {
+            'name': self.__name,
             'owner_id': self.__owner_id,
             'members': self.__members,
             'columns': [c.to_dict() for c in self.__columns],

@@ -1,3 +1,4 @@
+import re
 from app.controllers.application import Application
 from bottle import Bottle, route, run, request, static_file
 from bottle import redirect, template, response
@@ -22,6 +23,9 @@ def helper(info= None):
 #-----------------------------------------------------------------------------
 # Suas rotas aqui:
 
+# ---------------
+# Rotas de Página
+
 @app.route('/', method='GET')
 def default_home():
     return ctl.render("home")
@@ -29,96 +33,189 @@ def default_home():
 @app.route('/home', method='GET')
 def action_home():
     return ctl.render("home")
+    
+@app.route('/register', method='GET')
+def action_register():
+    return ctl.render("register")
+
+@app.route('/login', method='GET')
+def action_login():
+    return ctl.render("login")
+    
+@app.route('/dashboard', method='GET')
+def action_dashboard():
+    user_id = request.get_cookie('session_id', secret='chave_super_secreta')
+    if user_id is None:
+        redirect('/login')
+    else:
+        target_user = ctl.user_record.get_user_by_id(user_id)
+        if target_user is not None:
+            return ctl.dashboard(target_user)
+        redirect('/login')
 
 @app.route('/board', method='GET')
 def action_board():
-    return ctl.render("board")
+    user_id = request.get_cookie('session_id', secret='chave_super_secreta')
+    if user_id is None:
+        redirect('/login')
+    else:
+        target_user = None
+        for user in ctl.user_record.users:
+            if user.id == user_id:
+                target_user = user
+                break
+        if target_user is not None:
+            board = request.query.get('board_id', 'default')
+            return ctl.board(user=target_user, board_id=board)
+        redirect('/register')
 
 # ----------------
-import re
+# Rotas das Board
 
-# Rotas das tasks
+@app.route('/board/create', method='POST')
+def action_create_board():
+    user_id = request.get_cookie('session_id', secret='chave_super_secreta')
+    if user_id is None:
+        return redirect('/login')
+    
+    board_name = request.forms.get('board_name')
+    if board_name and board_name.strip():
+        generated_id = ctl.board_record.create_board(board_name, user_id)
+        if generated_id:
+            return redirect(f'/board?board_id={generated_id}')
+        else:
+            user = ctl.user_record.get_user_by_id(user_id)
+            return ctl.dashboard(user, erro="Não foi possível criar o quadro.")
+    return redirect('/dashboard')
+
 @app.route('/task/create', method='POST')
 def action_create_task():
-    titulo = request.forms.get('titulo')
+    user_id  = request.get_cookie('session_id', secret='chave_super_secreta')
+    titulo   = request.forms.get('titulo')
     descricao = request.forms.get('descricao')
-    status = request.forms.get('status', 'pendente')
-    
-    task = ctl.task_record.create_task(titulo=titulo,
+    status   = request.forms.get('status', 'pendente')
+    board_id = request.forms.get('board_id', 'default')
+
+    task = ctl.board_record.create_task(titulo=titulo,
                                        descricao=descricao,
-                                       board_id='default',
-                                       status=status)
+                                       board_id=board_id,
+                                       status=status,
+                                       owner_id=user_id)
     if request.headers.get('Accept') == 'application/json' or request.is_ajax:
         return {'success': True, 'task': task.to_dict() if task else None}
-    redirect('/board')
+    redirect(f'/board?board_id={board_id}')
 
 @app.route('/task/edit', method='POST')
 def action_edit_task():
-    task_id = request.forms.get('task_id')
-    titulo = request.forms.get('titulo')
+    task_id  = request.forms.get('task_id')
+    titulo   = request.forms.get('titulo')
     descricao = request.forms.get('descricao')
     board_id = request.forms.get('board_id', 'default')
-    
-    task = ctl.task_record.update_task(task_id, board_id, titulo, descricao)
+
+    task = ctl.board_record.update_task(task_id, board_id, titulo, descricao)
     if request.headers.get('Accept') == 'application/json' or request.is_ajax:
         return {'success': bool(task), 'task': task.to_dict() if task else None}
-    redirect('/board')
-    
+    return redirect(f'/board?board_id={board_id}')
+
 @app.route('/task/delete', method='POST')
 def action_delete_task():
-    task_id = request.forms.get('task_id')
-    board_id = request.forms.get('board_id')
-    
-    success = ctl.task_record.delete_task(task_id, board_id)
+    task_id  = request.forms.get('task_id')
+    board_id = request.forms.get('board_id', 'default')
+
+    success = ctl.board_record.delete_task(task_id, board_id)
     if request.headers.get('Accept') == 'application/json' or request.is_ajax:
         return {'success': success}
-    redirect('/board')
-    
+    return redirect(f'/board?board_id={board_id}')
+
 @app.route('/task/update', method='POST')
 def action_update_task():
-    task_id = request.forms.get('task_id')
-    board_id = request.forms.get('board_id')
+    task_id    = request.forms.get('task_id')
+    board_id   = request.forms.get('board_id', 'default')
     new_status = request.forms.get('new_status')
-    
-    success = ctl.task_record.update_task_status(task_id, board_id, new_status)
+
+    success = ctl.board_record.update_task_status(task_id, board_id, new_status)
     if request.headers.get('Accept') == 'application/json' or request.is_ajax:
         return {'success': success}
-    redirect('/board')
+    return redirect(f'/board?board_id={board_id}')
 
 @app.route('/column/create', method='POST')
 def action_create_column():
-    column_name = request.forms.get('column_name')
+    column_name  = request.forms.get('column_name')
     column_color = request.forms.get('column_color', 'bg-primary')
+    board_id     = request.forms.get('board_id', 'default')
     success = False
     if column_name:
-        success = ctl.task_record.create_column(column_name, column_color)
+        success = ctl.board_record.create_column(column_name, column_color, board_id)
     if request.headers.get('Accept') == 'application/json' or request.is_ajax:
         col_id = re.sub(r'[^a-zA-Z0-9_]', '', column_name.lower().replace(' ', '_')) if column_name else ''
         return {'success': success, 'column': {'id': col_id, 'name': column_name, 'color': column_color} if success else None}
-    redirect('/board')
+    return redirect(f'/board?board_id={board_id}')
 
 @app.route('/column/delete', method='POST')
 def action_delete_column():
     column_id = request.forms.get('column_id')
+    board_id  = request.forms.get('board_id', 'default')
     success = False
     if column_id:
-        success = ctl.task_record.delete_column(column_id)
+        success = ctl.board_record.delete_column(column_id, board_id)
     if request.headers.get('Accept') == 'application/json' or request.is_ajax:
         return {'success': success}
-    redirect('/board')
+    return redirect(f'/board?board_id={board_id}')
 
 @app.route('/column/rename', method='POST')
 def action_rename_column():
-    column_id = request.forms.get('column_id')
+    column_id   = request.forms.get('column_id')
     column_name = request.forms.get('column_name')
+    board_id    = request.forms.get('board_id', 'default')
     success = False
     if column_id and column_name:
-        success = ctl.task_record.rename_column(column_id, column_name)
+        success = ctl.board_record.rename_column(column_id, column_name, board_id)
     if request.headers.get('Accept') == 'application/json' or request.is_ajax:
         return {'success': success}
-    redirect('/board')
+    return redirect(f'/board?board_id={board_id}')
 
+# ----------------
+# Rotas de Cadasto
 
+@app.route('/user/create', method='POST')
+def action_create_user():
+    name     = request.forms.get('name')
+    username = request.forms.get('username')
+    password = request.forms.get('password')
+    erro = None
+    try:
+        ctl.user_record.register_user(name, username, password)
+    except Exception as e:
+        erro = str(e)
+    if erro:
+        return ctl.render('register', erro)
+    return redirect('/login')
+        
+@app.route('/logout', method='GET')
+def action_user_logout():
+    response.set_cookie('session_id', '', secret='chave_super_secreta', path='/')
+    return redirect('/login')
+
+# --------------
+# Rotas de Login
+
+@app.route('/user/login', method='POST')
+def action_user_login():
+    username = request.forms.get('username')
+    password = request.forms.get('password')
+    erro = None
+    user = None
+    try:
+        user = ctl.user_record.authenticate_user(username, password)
+        if not user:
+            erro = "Usuário ou senha incorretos."
+    except Exception as e:
+        erro = str(e)
+    if erro:
+        return ctl.render('login', erro)
+    response.set_cookie('session_id', user.id, secret='chave_super_secreta', path='/')
+    return redirect('/dashboard')
+    
 #-----------------------------------------------------------------------------
 
 

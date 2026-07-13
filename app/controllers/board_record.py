@@ -24,10 +24,11 @@ class BoardRecord:
             Column("feito", "Concluído", "bg-emerald-500")
         ]
 
-    def __ensure_board(self, board_id: str, owner_id: str = None):
+    def __ensure_board(self, board_id: str, name: str = None, owner_id: str = None):
         if board_id not in self.__boards:
             self.__boards[board_id] = Board(
                 id=board_id,
+                name=name,
                 owner_id=owner_id,
                 members=[owner_id] if owner_id else [],
                 columns=self.default_columns(),
@@ -74,16 +75,17 @@ class BoardRecord:
                             
                             self.__boards[b_id] = Board(
                                 id=b_id,
+                                name=val.get("name"),
                                 owner_id=val.get("owner_id"),
                                 members=val.get("members", []),
                                 columns=board_columns,
                                 tasks=board_tasks
                             )
                 else:
-                    self.__boards = {"default": Board("default", None, [], self.default_columns(), [])}
+                    self.__boards = {}
                     self.write()
         except (FileNotFoundError, json.JSONDecodeError):
-            self.__boards = {"default": Board("default", None, [], self.default_columns(), [])}
+            self.__boards = {}
             self.write()
 
     def write(self):
@@ -232,17 +234,23 @@ class BoardRecord:
         """Retorna os boards aos quais o usuário tem acesso (como owner ou membro)"""
         user_boards = []
         for b_id, board_data in self.__boards.items():
-            if b_id == 'default' or board_data.owner_id == user_id or user_id in board_data.members:
+            if board_data.owner_id == user_id or user_id in board_data.members:
                 user_boards.append(board_data)
         return user_boards
 
-    def create_board(self, board_id: str, owner_id: str):
-        """Cria um novo board com um owner"""
-        if board_id in self.__boards:
-            return False
-        self.__ensure_board(board_id, owner_id)
+    def create_board(self, board_name: str, owner_id: str):
+        """Cria um novo board gerando um ID técnico curto aleatório de 8 dígitos"""
+        candidate_id = uuid4().hex[:8]
+        while candidate_id in self.__boards:
+            candidate_id = uuid4().hex[:8]
+            
+        self.__ensure_board(candidate_id, name=board_name, owner_id=owner_id)
         self.write()
-        return True
+        return candidate_id
+
+    def get_board_by_id(self, board_id: str):
+        """Busca o objeto Board pelo ID técnico"""
+        return self.__boards.get(board_id)
 
     def add_member(self, board_id: str, member_id: str):
         """Adiciona um membro ao board"""
