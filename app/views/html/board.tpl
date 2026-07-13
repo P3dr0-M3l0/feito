@@ -222,7 +222,7 @@
 </a>
 <a href="/dashboard" class="w-8 h-8 rounded-full overflow-hidden ml-sm ring-2 ring-surface-container cursor-pointer flex items-center justify-center bg-tertiary-container" title="Voltar ao Dashboard">
     % _initial = user.name[0].upper() if user and user.name else 'U'
-    <span class="text-label-md font-bold text-on-tertiary-container">{{ _initial }}</span>
+    <span id="user-avatar-initial" class="text-label-md font-bold text-on-tertiary-container">{{ _initial }}</span>
 </a>
 </div>
 </header>

@@ -255,12 +255,13 @@ document.addEventListener('DOMContentLoaded', () => {
             if (data.success && data.task) {
                 const task = data.task;
                 
-                // Acha a coluna correta para inserir a tarefa
-                const col = document.querySelector(`[data-status="${task.TK_status}"]`);
-                const container = col?.querySelector(CARDS_CONTAINER);
-                if (container) {
-                    const userInitialEl = document.querySelector('header a[href="/dashboard"] span');
-                    const userInitial = userInitialEl ? userInitialEl.textContent.trim() : task.TK_titulo[0].toUpperCase();
+                // Só insere localmente se o WebSocket já não tiver inserido
+                if (!document.querySelector(`.kanban-card[data-id="${task.TK_id}"]`)) {
+                    const col = document.querySelector(`[data-status="${task.TK_status}"]`);
+                    const container = col?.querySelector(CARDS_CONTAINER);
+                    if (container) {
+                        const userInitialEl = document.getElementById('user-avatar-initial');
+                        const userInitial = userInitialEl ? userInitialEl.textContent.trim() : task.TK_titulo[0].toUpperCase();
 
                     const div = document.createElement('div');
                     div.className = `kanban-card bg-surface-container-lowest p-md rounded-xl card-shadow border border-outline-variant/10 ${task.TK_status === 'feito' ? 'opacity-75' : ''}`;
@@ -292,6 +293,7 @@ document.addEventListener('DOMContentLoaded', () => {
                     container.appendChild(div);
                     ativarArraste(div);
                     atualizarContadores();
+                    }
                 }
             }
 
@@ -326,11 +328,12 @@ document.addEventListener('DOMContentLoaded', () => {
             if (data.success && data.column) {
                 const col = data.column;
                 
-                // Insere a nova coluna antes da coluna 'feito' (Concluído)
-                const colFeito = document.querySelector('[data-status="feito"]');
-                const boardContainer = document.querySelector('main > div');
-                
-                if (boardContainer && colFeito) {
+                // Só insere localmente se o WebSocket já não tiver inserido
+                if (!document.querySelector(`.kanban-column[data-status="${col.id}"]`)) {
+                    const colFeito = document.querySelector('[data-status="feito"]');
+                    const boardContainer = document.querySelector('main > div');
+                    
+                    if (boardContainer && colFeito) {
                     const div = document.createElement('div');
                     div.className = `kanban-column w-[320px] shrink-0 bg-surface-container-low rounded-xl flex flex-col max-h-full border border-outline-variant/20`;
                     div.setAttribute('data-status', col.id);
@@ -410,6 +413,7 @@ document.addEventListener('DOMContentLoaded', () => {
                             });
                         });
                         filterDropdown.appendChild(label);
+                    }
                     }
                 }
             }
@@ -800,5 +804,218 @@ document.addEventListener('DOMContentLoaded', () => {
         colorChips[0].classList.add('ring-2', 'ring-offset-2', 'ring-on-surface');
         hiddenColorInput.value = colorChips[0].getAttribute('data-color');
     }
+
+    // ================================================================
+    //  WebSocket — Atualizações em Tempo Real
+    // ================================================================
+    const currentBoardId = document.body.getAttribute('data-board-id') || 'default';
+    const protocol = window.location.protocol === 'https:' ? 'wss:' : 'ws:';
+    const ws = new WebSocket(`${protocol}//${window.location.host}/ws/${currentBoardId}`);
+
+    ws.onmessage = (event) => {
+        const data = JSON.parse(event.data);
+        const acao = data.acao;
+
+        if (acao === 'tarefa_criada') {
+            const task = data.task;
+            // Se o card já existe, ignora
+            if (document.querySelector(`.kanban-card[data-id="${task.TK_id}"]`)) return;
+
+            const col = document.querySelector(`[data-status="${task.TK_status}"]`);
+            const container = col?.querySelector('[data-cards]');
+            if (container) {
+                const userInitialEl = document.getElementById('user-avatar-initial');
+                const userInitial = userInitialEl ? userInitialEl.textContent.trim() : task.TK_titulo[0].toUpperCase();
+
+                const div = document.createElement('div');
+                div.className = `kanban-card bg-surface-container-lowest p-md rounded-xl card-shadow border border-outline-variant/10 ${task.TK_status === 'feito' ? 'opacity-75' : ''}`;
+                div.setAttribute('data-id', task.TK_id);
+                div.innerHTML = `
+                    <div class="flex gap-sm mb-sm flex-wrap">
+                        <span class="bg-primary/10 text-primary px-2 py-1 rounded-full text-label-md font-label-md">Tarefa</span>
+                    </div>
+                    <h3 class="font-headline-md text-body-lg text-on-surface mb-xs ${task.TK_status === 'feito' ? 'line-through text-outline' : ''}">${task.TK_titulo}</h3>
+                    <p class="font-body-md text-body-md text-on-surface-variant line-clamp-2 mb-md ${task.TK_status === 'feito' ? 'line-through text-outline' : ''}">${task.TK_descricao || ''}</p>
+                    <div class="flex items-center justify-between mt-auto pt-sm border-t border-outline-variant/10">
+                        <div class="w-6 h-6 rounded-full overflow-hidden bg-tertiary-container flex items-center justify-center text-label-md text-on-tertiary-container font-bold" title="${task.TK_owner_id || 'Membro'}">
+                            ${userInitial}
+                        </div>
+                        <div class="flex gap-1 items-center">
+                            <button type="button" class="btn-editar-tarefa text-outline hover:text-primary transition-colors mr-1" data-id="${task.TK_id}" data-titulo="${task.TK_titulo}" data-descricao="${task.TK_descricao || ''}">
+                                <span class="material-symbols-outlined text-[18px]">edit</span>
+                            </button>
+                            <form action="/task/delete" method="POST" class="inline">
+                                <input type="hidden" name="task_id" value="${task.TK_id}">
+                                <input type="hidden" name="board_id" value="${task.TK_board_id}">
+                                <button type="submit" class="text-outline hover:text-error transition-colors">
+                                    <span class="material-symbols-outlined text-[18px]">delete</span>
+                                </button>
+                            </form>
+                        </div>
+                    </div>
+                `;
+                container.appendChild(div);
+                ativarArraste(div);
+                atualizarContadores();
+            }
+        }
+
+        else if (acao === 'tarefa_editada') {
+            const task = data.task;
+            const card = document.querySelector(`.kanban-card[data-id="${task.TK_id}"]`);
+            if (card) {
+                const titleEl = card.querySelector('h3');
+                const descEl = card.querySelector('p');
+                const btnEdit = card.querySelector('.btn-editar-tarefa');
+                
+                if (titleEl) titleEl.textContent = task.TK_titulo;
+                if (descEl) descEl.textContent = task.TK_descricao || '';
+                if (btnEdit) {
+                    btnEdit.setAttribute('data-titulo', task.TK_titulo);
+                    btnEdit.setAttribute('data-descricao', task.TK_descricao || '');
+                }
+            }
+        }
+
+        else if (acao === 'tarefa_deletada') {
+            const taskId = data.task_id;
+            const card = document.querySelector(`.kanban-card[data-id="${taskId}"]`);
+            if (card) {
+                card.remove();
+                atualizarContadores();
+            }
+        }
+
+        else if (acao === 'tarefa_movida') {
+            const taskId = data.task_id;
+            const newStatus = data.new_status;
+            const card = document.querySelector(`.kanban-card[data-id="${taskId}"]`);
+            if (card) {
+                const oldCol = card.closest(COL_SEL);
+                const oldStatus = oldCol ? oldCol.getAttribute('data-status') : '';
+
+                if (oldStatus !== newStatus) {
+                    const col = document.querySelector(`[data-status="${newStatus}"]`);
+                    const container = col?.querySelector('[data-cards]');
+                    if (container) {
+                        container.appendChild(card);
+                        atualizarEstilosCard(card, newStatus);
+                        atualizarContadores();
+                    }
+                }
+            }
+        }
+
+        else if (acao === 'coluna_criada') {
+            const col = data.column;
+            // Se a coluna já existe, ignora
+            if (document.querySelector(`.kanban-column[data-status="${col.id}"]`)) return;
+
+            const colFeito = document.querySelector('[data-status="feito"]');
+            const boardContainer = document.querySelector('main > div');
+            if (boardContainer && colFeito) {
+                const div = document.createElement('div');
+                div.className = `kanban-column w-[320px] shrink-0 bg-surface-container-low rounded-xl flex flex-col max-h-full border border-outline-variant/20`;
+                div.setAttribute('data-status', col.id);
+                div.innerHTML = `
+                    <div class="p-md flex items-center justify-between border-b border-outline-variant/20">
+                        <div class="flex items-center gap-sm">
+                            <div class="w-3 h-3 rounded-full ${col.color}"></div>
+                            <h2 class="font-headline-md text-body-lg text-on-surface">${col.name}</h2>
+                            <span class="bg-surface-variant text-on-surface-variant px-2 py-0.5 rounded-full text-label-md font-label-md">0</span>
+                        </div>
+                        <div class="flex items-center gap-1">
+                            <button type="button" class="btn-add-task-col text-on-surface-variant hover:bg-surface-container p-1 rounded-full" data-status="${col.id}" data-status-label="${col.name}">
+                                <span class="material-symbols-outlined text-[20px]">add</span>
+                            </button>
+                            <div class="relative inline-block text-left">
+                                <button class="btn-col-options text-on-surface-variant hover:bg-surface-container p-1 rounded-full" data-status="${col.id}" data-name="${col.name}">
+                                    <span class="material-symbols-outlined text-[20px]">more_horiz</span>
+                                </button>
+                                <div class="col-options-dropdown hidden absolute right-0 mt-1 w-40 rounded-xl bg-surface-container-lowest border border-outline-variant/30 shadow-lg z-40 overflow-hidden">
+                                    <button type="button" class="btn-renomear-col w-full text-left px-md py-sm text-body-md text-on-surface hover:bg-surface-container transition-colors flex items-center gap-xs" data-status="${col.id}" data-name="${col.name}">
+                                        <span class="material-symbols-outlined text-[18px]">edit</span> Renomear
+                                    </button>
+                                    <form action="/column/delete" method="POST" class="w-full">
+                                        <input type="hidden" name="column_id" value="${col.id}">
+                                        <input type="hidden" name="board_id" value="${currentBoardId}">
+                                        <button type="submit" class="w-full text-left px-md py-sm text-body-md text-error hover:bg-surface-container transition-colors flex items-center gap-xs">
+                                            <span class="material-symbols-outlined text-[18px]">delete</span> Excluir
+                                        </button>
+                                    </form>
+                                </div>
+                            </div>
+                        </div>
+                    </div>
+                    <div class="p-md flex flex-col gap-md overflow-y-auto no-scrollbar flex-1" data-cards></div>
+                `;
+                boardContainer.insertBefore(div, colFeito);
+
+                // Vincula clique do botão criar tarefa da coluna nova
+                div.querySelector('.btn-add-task-col').addEventListener('click', () => {
+                    window.selecionarStatusModal(col.id, col.name);
+                    document.getElementById('newTaskModal')?.classList.remove('hidden');
+                });
+
+                // Adiciona na lista do Modal
+                const customSelectList = document.getElementById('custom-status-list');
+                if (customSelectList) {
+                    const li = document.createElement('li');
+                    li.setAttribute('data-value', col.id);
+                    li.className = `px-md py-sm text-body-md text-on-surface hover:bg-surface-container cursor-pointer transition-colors flex items-center gap-sm`;
+                    li.innerHTML = `<div class="w-2 h-2 rounded-full ${col.color}"></div> ${col.name}`;
+                    li.addEventListener('click', () => {
+                        window.selecionarStatusModal(col.id, col.name);
+                    });
+                    customSelectList.appendChild(li);
+                }
+                atualizarContadores();
+            }
+        }
+
+        else if (acao === 'coluna_deletada') {
+            const colId = data.column_id;
+            const colEl = document.querySelector(`.kanban-column[data-status="${colId}"]`);
+            if (colEl) {
+                // Move os cards da coluna excluída para a 'pendente' localmente
+                const colPendente = document.querySelector('[data-status="pendente"]');
+                const containerPendente = colPendente?.querySelector('[data-cards]');
+                if (containerPendente) {
+                    colEl.querySelectorAll(CARD_SEL).forEach(card => {
+                        atualizarEstilosCard(card, 'pendente');
+                        containerPendente.appendChild(card);
+                    });
+                }
+                colEl.remove();
+                
+                // Remove da lista do Modal
+                const itemSelect = document.querySelector(`#custom-status-list li[data-value="${colId}"]`);
+                if (itemSelect) itemSelect.remove();
+                
+                atualizarContadores();
+            }
+        }
+
+        else if (acao === 'coluna_renomeada') {
+            const colId = data.column_id;
+            const colName = data.column_name;
+            const colEl = document.querySelector(`.kanban-column[data-status="${colId}"]`);
+            if (colEl) {
+                const h2 = colEl.querySelector('h2');
+                if (h2) h2.textContent = colName;
+                
+                const btnOpt = colEl.querySelector('.btn-col-options');
+                if (btnOpt) btnOpt.setAttribute('data-name', colName);
+
+                // Renomeia no custom select list do modal
+                const itemSelect = document.querySelector(`#custom-status-list li[data-value="${colId}"]`);
+                if (itemSelect) {
+                    const colorEl = itemSelect.querySelector('div');
+                    const colorClass = colorEl ? colorEl.className : 'w-2 h-2 rounded-full bg-primary';
+                    itemSelect.innerHTML = `<div class="${colorClass}"></div> ${colName}`;
+                }
+            }
+        }
+    };
 
 });

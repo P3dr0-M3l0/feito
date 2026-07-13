@@ -1,11 +1,42 @@
 import re
+import json
 from app.controllers.application import Application
 from bottle import Bottle, route, run, request, static_file
 from bottle import redirect, template, response
+from bottle_websocket import websocket, GeventWebSocketServer
 
 
 app = Bottle()
 ctl = Application()
+conexoes_por_board = {}
+
+def notificar_clientes(board_id, dados):
+    """Envia uma mensagem JSON para todos os clientes conectados no board_id especificado"""
+    if board_id in conexoes_por_board:
+        mensagem = json.dumps(dados)
+        for client in list(conexoes_por_board[board_id]):
+            try:
+                client.send(mensagem)
+            except Exception:
+                try:
+                    conexoes_por_board[board_id].remove(client)
+                except ValueError:
+                    pass
+
+@app.route('/ws/<board_id>', apply=[websocket])
+def handle_websocket(ws, board_id):
+    """Gerencia conexões WebSocket por ID de board"""
+    if board_id not in conexoes_por_board:
+        conexoes_por_board[board_id] = []
+    conexoes_por_board[board_id].append(ws)
+    try:
+        while True:
+            msg = ws.receive()
+            if msg is None:
+                break
+    finally:
+        if board_id in conexoes_por_board and ws in conexoes_por_board[board_id]:
+            conexoes_por_board[board_id].remove(ws)
 
 
 #-----------------------------------------------------------------------------
@@ -101,6 +132,11 @@ def action_create_task():
                                        board_id=board_id,
                                        status=status,
                                        owner_id=user_id)
+    if task:
+        notificar_clientes(board_id, {
+            "acao": "tarefa_criada",
+            "task": task.to_dict()
+        })
     if request.headers.get('Accept') == 'application/json' or request.is_ajax:
         return {'success': True, 'task': task.to_dict() if task else None}
     redirect(f'/board?board_id={board_id}')
@@ -113,6 +149,11 @@ def action_edit_task():
     board_id = request.forms.get('board_id', 'default')
 
     task = ctl.board_record.update_task(task_id, board_id, titulo, descricao)
+    if task:
+        notificar_clientes(board_id, {
+            "acao": "tarefa_editada",
+            "task": task.to_dict()
+        })
     if request.headers.get('Accept') == 'application/json' or request.is_ajax:
         return {'success': bool(task), 'task': task.to_dict() if task else None}
     return redirect(f'/board?board_id={board_id}')
@@ -123,6 +164,11 @@ def action_delete_task():
     board_id = request.forms.get('board_id', 'default')
 
     success = ctl.board_record.delete_task(task_id, board_id)
+    if success:
+        notificar_clientes(board_id, {
+            "acao": "tarefa_deletada",
+            "task_id": task_id
+        })
     if request.headers.get('Accept') == 'application/json' or request.is_ajax:
         return {'success': success}
     return redirect(f'/board?board_id={board_id}')
@@ -134,6 +180,12 @@ def action_update_task():
     new_status = request.forms.get('new_status')
 
     success = ctl.board_record.update_task_status(task_id, board_id, new_status)
+    if success:
+        notificar_clientes(board_id, {
+            "acao": "tarefa_movida",
+            "task_id": task_id,
+            "new_status": new_status
+        })
     if request.headers.get('Accept') == 'application/json' or request.is_ajax:
         return {'success': success}
     return redirect(f'/board?board_id={board_id}')
@@ -146,6 +198,12 @@ def action_create_column():
     success = False
     if column_name:
         success = ctl.board_record.create_column(column_name, column_color, board_id)
+    if success:
+        col_id = re.sub(r'[^a-zA-Z0-9_]', '', column_name.lower().replace(' ', '_')) if column_name else ''
+        notificar_clientes(board_id, {
+            "acao": "coluna_criada",
+            "column": {'id': col_id, 'name': column_name, 'color': column_color}
+        })
     if request.headers.get('Accept') == 'application/json' or request.is_ajax:
         col_id = re.sub(r'[^a-zA-Z0-9_]', '', column_name.lower().replace(' ', '_')) if column_name else ''
         return {'success': success, 'column': {'id': col_id, 'name': column_name, 'color': column_color} if success else None}
@@ -158,6 +216,11 @@ def action_delete_column():
     success = False
     if column_id:
         success = ctl.board_record.delete_column(column_id, board_id)
+    if success:
+        notificar_clientes(board_id, {
+            "acao": "coluna_deletada",
+            "column_id": column_id
+        })
     if request.headers.get('Accept') == 'application/json' or request.is_ajax:
         return {'success': success}
     return redirect(f'/board?board_id={board_id}')
@@ -170,6 +233,12 @@ def action_rename_column():
     success = False
     if column_id and column_name:
         success = ctl.board_record.rename_column(column_id, column_name, board_id)
+    if success:
+        notificar_clientes(board_id, {
+            "acao": "coluna_renomeada",
+            "column_id": column_id,
+            "column_name": column_name
+        })
     if request.headers.get('Accept') == 'application/json' or request.is_ajax:
         return {'success': success}
     return redirect(f'/board?board_id={board_id}')
@@ -221,4 +290,4 @@ def action_user_login():
 
 if __name__ == '__main__':
 
-    run(app, host='0.0.0.0', port=8080, debug=True)
+    run(app, host='0.0.0.0', port=8080, debug=True, server=GeventWebSocketServer)
