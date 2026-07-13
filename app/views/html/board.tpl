@@ -437,7 +437,7 @@
 </div>
 <div class="p-lg flex flex-col gap-md">
 <input type="hidden" name="task_id" id="edit-task-id">
-<input type="hidden" name="board_id" value="default">
+<input type="hidden" name="board_id" value="{{ board_id }}">
 <div>
 <label class="block text-label-md font-label-md text-on-surface-variant mb-xs">Título da Tarefa</label>
 <input name="titulo" id="edit-task-titulo" required maxlength="50" autocomplete="off" class="w-full px-md py-sm rounded-lg border border-outline-variant focus:border-primary focus:ring-2 focus:ring-primary/20 bg-surface-container-lowest text-on-surface font-body-md text-body-md transition-shadow outline-none" type="text">
