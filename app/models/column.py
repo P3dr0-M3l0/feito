@@ -26,7 +26,7 @@ class Column:
     
     def to_dict(self) -> dict:
         return {
-            "id": self.__id,
-            "name": self.__name,
-            "color": self.__color
+            "CO_id": self.__id,
+            "CO_name": self.__name,
+            "CO_color": self.__color
         }

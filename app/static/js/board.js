@@ -157,10 +157,11 @@ document.addEventListener('DOMContentLoaded', () => {
             atualizarEstilosCard(cardArrastado, newStatus);
             atualizarContadores();
 
+            const boardId = document.body.getAttribute('data-board-id') || 'default';
             fetch('/task/update', {
                 method: 'POST',
                 headers: { 'Content-Type': 'application/x-www-form-urlencoded' },
-                body: `task_id=${taskId}&board_id=default&new_status=${newStatus}`
+                body: `task_id=${taskId}&board_id=${boardId}&new_status=${newStatus}`
             });
         }
 
@@ -258,6 +259,9 @@ document.addEventListener('DOMContentLoaded', () => {
                 const col = document.querySelector(`[data-status="${task.TK_status}"]`);
                 const container = col?.querySelector(CARDS_CONTAINER);
                 if (container) {
+                    const userInitialEl = document.querySelector('header a[href="/dashboard"] span');
+                    const userInitial = userInitialEl ? userInitialEl.textContent.trim() : task.TK_titulo[0].toUpperCase();
+
                     const div = document.createElement('div');
                     div.className = `kanban-card bg-surface-container-lowest p-md rounded-xl card-shadow border border-outline-variant/10 ${task.TK_status === 'feito' ? 'opacity-75' : ''}`;
                     div.setAttribute('data-id', task.TK_id);
@@ -268,8 +272,8 @@ document.addEventListener('DOMContentLoaded', () => {
                         <h3 class="font-headline-md text-body-lg text-on-surface mb-xs ${task.TK_status === 'feito' ? 'line-through text-outline' : ''}">${task.TK_titulo}</h3>
                         <p class="font-body-md text-body-md text-on-surface-variant line-clamp-2 mb-md ${task.TK_status === 'feito' ? 'line-through text-outline' : ''}">${task.TK_descricao || ''}</p>
                         <div class="flex items-center justify-between mt-auto pt-sm border-t border-outline-variant/10">
-                            <div class="w-6 h-6 rounded-full overflow-hidden bg-surface-container flex items-center justify-center text-label-md text-primary font-bold">
-                                ${task.TK_titulo[0].toUpperCase()}
+                            <div class="w-6 h-6 rounded-full overflow-hidden bg-tertiary-container flex items-center justify-center text-label-md text-on-tertiary-container font-bold" title="${task.TK_owner_id || 'Você'}">
+                                ${userInitial}
                             </div>
                             <div class="flex gap-1 items-center">
                                 <button type="button" class="btn-editar-tarefa text-outline hover:text-primary transition-colors mr-1" data-id="${task.TK_id}" data-titulo="${task.TK_titulo}" data-descricao="${task.TK_descricao || ''}">
@@ -351,6 +355,7 @@ document.addEventListener('DOMContentLoaded', () => {
                                         </button>
                                         <form action="/column/delete" method="POST" class="w-full">
                                             <input type="hidden" name="column_id" value="${col.id}">
+                                            <input type="hidden" name="board_id" value="${document.body.getAttribute('data-board-id') || 'default'}">
                                             <button type="submit" class="w-full text-left px-md py-sm text-body-md text-error hover:bg-surface-container transition-colors flex items-center gap-xs">
                                                 <span class="material-symbols-outlined text-[18px]">delete</span> Excluir
                                             </button>

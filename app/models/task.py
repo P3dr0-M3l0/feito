@@ -1,10 +1,11 @@
 class Task:
-    def __init__(self, id: str, board_id: str, titulo:str, descricao: str, status: str = 'pendente'):
+    def __init__(self, id: str, board_id: str, titulo: str, descricao: str, status: str = 'pendente', owner_id: str = None):
         self.__id = id
         self.__board_id = board_id
         self.__titulo = titulo
         self.__descricao = descricao
         self.__status = status
+        self.__owner_id = owner_id
         
     @property
     def id(self):
@@ -37,6 +38,14 @@ class Task:
     @status.setter
     def status(self, novo_status: str):
         self.__status = novo_status
+
+    @property
+    def owner_id(self):
+        return self.__owner_id
+
+    @owner_id.setter
+    def owner_id(self, novo_owner_id: str):
+        self.__owner_id = novo_owner_id
     
     def to_dict(self):
         task_dict = {
@@ -44,6 +53,7 @@ class Task:
             'TK_board_id': self.__board_id,
             'TK_titulo': self.__titulo,
             'TK_descricao': self.__descricao,
-            'TK_status': self.__status
+            'TK_status': self.__status,
+            'TK_owner_id': self.__owner_id
         }
         return task_dict
